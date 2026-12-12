@@ -18,7 +18,11 @@ from pathlib import Path
 from typing import Any, Callable, TypeVar
 
 T = TypeVar("T")
-CACHE_DIR = Path(os.environ.get("POND_CACHE_DIR", Path(__file__).resolve().parents[1] / "cache"))
+# Serverless hosts (Vercel sets ``VERCEL``) have a read-only source tree; only
+# the system temp directory is writable there.
+_DEFAULT_CACHE_DIR = (Path(tempfile.gettempdir()) / "pond-cache" if os.environ.get("VERCEL")
+                      else Path(__file__).resolve().parents[1] / "cache")
+CACHE_DIR = Path(os.environ.get("POND_CACHE_DIR", _DEFAULT_CACHE_DIR))
 
 
 def retry(function: Callable[[], T], *, attempts: int = 3, delay_s: float = 1.5,
