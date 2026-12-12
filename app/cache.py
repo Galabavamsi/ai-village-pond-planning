@@ -40,6 +40,18 @@ def retry(function: Callable[[], T], *, attempts: int = 3, delay_s: float = 1.5,
     raise AssertionError("unreachable")
 
 
+def log_remote_failure(what: str, exc: BaseException) -> None:
+    """Record why a remote read failed (server log only; query strings removed)."""
+    import logging
+    import re
+
+    chain, seen = [], exc
+    while seen is not None and len(chain) < 3:
+        chain.append(f"{type(seen).__name__}: {re.sub(r'[?][^ ]*', '?…', str(seen))[:300]}")
+        seen = seen.__cause__ or seen.__context__
+    logging.getLogger("pond").warning("%s read failed: %s", what, " <- ".join(chain))
+
+
 def cache_key(*parts: Any) -> str:
     return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:24]
 

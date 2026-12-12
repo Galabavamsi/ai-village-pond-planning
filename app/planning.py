@@ -21,7 +21,7 @@ from scipy.ndimage import binary_dilation
 from shapely import contains_xy
 from shapely.geometry import LineString, Point, Polygon, box, shape
 
-from .cache import cache_key, read_bytes, retry, write_bytes
+from .cache import cache_key, log_remote_failure, read_bytes, retry, write_bytes
 from .contours import COPERNICUS_ATTRIBUTION, contours_geojson, contours_kml
 from .hydrology import UpstreamIndex, candidate_pool, impoundment, stage_curve
 from .osm import OSM_SOURCE_URL, water_screening
@@ -385,6 +385,7 @@ def _read_copernicus(polygon: Polygon) -> ElevationGrid:
         raise
     except Exception as exc:
         # GDAL errors can contain a signed asset URL; never echo it to users.
+        log_remote_failure("Copernicus DEM", exc)
         raise AnalysisError("Copernicus elevation could not be read right now. Try a smaller area or the sample contours.") from exc
 
 
@@ -481,6 +482,7 @@ def _screen_and_rank(polygon, geometry, grid, source, screen_future, rain_future
             rainfall_mm, monthly = rain_future.result()
         except Exception as exc:
             reason = str(exc) if isinstance(exc, ValueError) else "the CHIRPS server could not be read"
+            log_remote_failure("CHIRPS rainfall", exc)
             rain_notes.append(f"CHIRPS lookup failed ({reason}); using the explicitly shown manual scenario value instead.")
             rainfall_source = "manual-fallback"
     if rainfall_source != "chirps":
