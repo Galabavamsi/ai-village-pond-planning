@@ -14,3 +14,5 @@ frontend/dist/
 frontend/*.tsbuildinfo
 cache/
 output/screenshots/report/
+vendor-libs/
+.vercel/
