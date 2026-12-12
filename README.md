@@ -312,6 +312,27 @@ June–September.
 
 ## Phase 2 API and prior submission
 
+## Public deployment on Vercel
+
+The planner is also deployed publicly at <https://ai-village-pond-planning.vercel.app/>
+(API docs at `/docs`) from the `deploy/vercel` branch, as a FastAPI function in
+the Mumbai region (`bom1`).
+
+- `vercel.json` runs `scripts/vercel_build.sh`, which builds the front end and
+  copies the build image's `libexpat.so.1` into `vendor-libs/`; `app/__init__.py`
+  preloads it because the rasterio wheel needs it and the function runtime
+  lacks it.
+- The source tree is read-only there, so the remote-data cache lives in the
+  temp directory and is per instance: the first analysis of a new area takes
+  about 25–40 s, repeats about 1 s.
+- Uploaded contour datasets are held in process memory, so an upload can be
+  lost when the function scales or restarts, and request bodies are limited to
+  about 4.5 MB. Persist uploads (for example in Vercel Blob) before relying on
+  them.
+- Google layers need `GOOGLE_MAPS_API_KEY` set as a project environment
+  variable, with `https://ai-village-pond-planning.vercel.app/*` added to the
+  key's HTTP referrers.
+
 ## IIT Bhilai deployment (live on the campus network)
 
 Deployed on 28 September 2026 to sys1 (SSH port 2233 → Application 1 port
